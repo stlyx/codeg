@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, PoisonError, RwLock};
-use std::time::Instant;
+
+use tokio::time::Instant;
 
 use chrono::{DateTime, Utc};
 
@@ -23,8 +24,7 @@ pub struct ActiveSession {
     pub connection_id: String,
     pub agent_type: AgentType,
     pub content_buffer: String,
-    pub tool_calls: Vec<String>,
-    /// Stores raw_input by tool_call_id for detail extraction on completion.
+    /// Delegation arguments used to label the final result.
     pub tool_call_inputs: HashMap<String, String>,
     /// `tool_call_id`s of delegations whose terminal result line was already
     /// rendered to the channel. The dedup marker for async delegation: the
@@ -34,7 +34,7 @@ pub struct ActiveSession {
     /// `tool_call_inputs` because that map is re-populated by every `raw_input`
     /// update and so can't serve as a one-shot token. Cleared with the session.
     pub delegation_rendered: HashSet<String>,
-    pub last_flushed: Instant,
+    pub next_progress_at: Option<Instant>,
     pub pending_prompt: Option<String>,
     /// What the chat was told of the conversation's stop, while that waits or
     /// asks: the attempt that stopped, and until when it waits.
@@ -60,10 +60,9 @@ impl ActiveSession {
             connection_id,
             agent_type,
             content_buffer: String::new(),
-            tool_calls: Vec::new(),
             tool_call_inputs: HashMap::new(),
             delegation_rendered: HashSet::new(),
-            last_flushed: Instant::now(),
+            next_progress_at: None,
             pending_prompt: None,
             told_stop: None,
             permission_pending: None,
