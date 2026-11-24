@@ -1003,6 +1003,8 @@ mod group_23 {
         crate::commands::chat_channel::set_chat_message_language,
         crate::commands::chat_channel::weixin_get_qrcode,
         crate::commands::chat_channel::weixin_check_qrcode,
+        crate::commands::chat_channel::welink_get_register_url,
+        crate::commands::chat_channel::welink_check_register_status,
         crate::commands::model_provider::list_model_providers,
         crate::commands::model_provider::create_model_provider,
         crate::commands::model_provider::update_model_provider,
