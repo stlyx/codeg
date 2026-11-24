@@ -1338,22 +1338,22 @@ pub async fn handle_permission_response(
 /// A message that is no command goes to the conversation the chat is in, on the
 /// connection that has it now: since the last message it can have gone to
 /// another one, and to another agent. With none open it is opened again.
-pub async fn handle_followup(req: FollowupRequest<'_>) -> RichMessage {
+pub async fn handle_followup(req: FollowupRequest<'_>) -> Result<RichMessage, RichMessage> {
     let current = current_conversation(req.db, req.channel_id, req.sender_id, req.target).await;
     let conversation_id = match current {
         Ok(Some(id)) => id,
         Ok(None) => {
-            return RichMessage::info(if req.target.is_telegram_forum_topic() {
+            return Err(RichMessage::info(if req.target.is_telegram_forum_topic() {
                 no_topic_session_use_task_or_resume(req.lang, req.prefix)
             } else {
                 i18n::no_active_session_use_task(req.lang, req.prefix)
-            });
+            }));
         }
         Err(e) => {
-            return RichMessage::error(format!(
+            return Err(RichMessage::error(format!(
                 "{}{e}",
                 i18n::failed_to_load_context_label(req.lang)
-            ));
+            )));
         }
     };
 
@@ -1361,12 +1361,9 @@ pub async fn handle_followup(req: FollowupRequest<'_>) -> RichMessage {
     loop {
         let conv = match conversation_service::get_by_id(req.db, conversation_id).await {
             Ok(conv) => conv,
-            Err(_) => return RichMessage::info(i18n::conversation_not_found(req.lang)),
+            Err(_) => return Err(RichMessage::info(i18n::conversation_not_found(req.lang))),
         };
-        let on = match join_conversation(&req, &conv).await {
-            Ok(on) => on,
-            Err(answer) => return answer,
-        };
+        let on = join_conversation(&req, &conv).await?;
         let sent = send_chat_prompt_linked(
             req.db,
             req.conn_mgr,
@@ -1377,10 +1374,10 @@ pub async fn handle_followup(req: FollowupRequest<'_>) -> RichMessage {
         )
         .await;
         match sent {
-            Ok(()) => return RichMessage::info(i18n::message_sent(req.lang)),
+            Ok(()) => return Ok(RichMessage::info(i18n::message_sent(req.lang))),
             // It went on elsewhere in between, without the message.
             Err(AcpError::ConnectionReplaced { .. }) if again => again = false,
-            Err(e) => return message_not_sent(&req, &on, e).await,
+            Err(e) => return Err(message_not_sent(&req, &on, e).await),
         }
     }
 }
@@ -1981,8 +1978,6 @@ fn truncate_title(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
-
     use sea_orm::sea_query::Expr;
 
     use super::*;
@@ -2175,10 +2170,9 @@ mod tests {
                 connection_id: "active-connection".to_string(),
                 agent_type: AgentType::Codex,
                 content_buffer: String::new(),
-                tool_calls: Vec::new(),
                 tool_call_inputs: std::collections::HashMap::new(),
                 delegation_rendered: std::collections::HashSet::new(),
-                last_flushed: Instant::now(),
+                next_progress_at: None,
                 pending_prompt: None,
                 told_stop: None,
                 permission_pending: None,
@@ -2458,10 +2452,9 @@ mod tests {
                 connection_id: "conn-followup".to_string(),
                 agent_type: AgentType::OpenCode,
                 content_buffer: String::new(),
-                tool_calls: Vec::new(),
                 tool_call_inputs: std::collections::HashMap::new(),
                 delegation_rendered: std::collections::HashSet::new(),
-                last_flushed: Instant::now(),
+                next_progress_at: None,
                 pending_prompt: None,
                 told_stop: None,
                 permission_pending: None,
@@ -2481,7 +2474,8 @@ mod tests {
             lang: Lang::En,
             prefix: "/",
         })
-        .await;
+        .await
+        .expect("follow-up accepted");
 
         assert_eq!(message.body, i18n::message_sent(Lang::En));
         let command = rx.recv().await.expect("prompt command");
@@ -2618,7 +2612,8 @@ mod tests {
                 lang: Lang::En,
                 prefix: "/",
             })
-            .await;
+            .await
+            .unwrap_or_else(|err| err);
             answer.body
         }
 
@@ -2823,7 +2818,8 @@ mod tests {
                 prefix: "/",
             }),
         )
-        .await;
+        .await
+        .expect_err("open refused");
 
         assert!(message.body.contains(REFUSAL), "{}", message.body);
         let ctx = sender_context_service::get_or_create(&db.conn, channel_id, "sender-1")
@@ -2961,10 +2957,9 @@ mod tests {
                 connection_id: "conn-permission".to_string(),
                 agent_type: AgentType::ClaudeCode,
                 content_buffer: String::new(),
-                tool_calls: Vec::new(),
                 tool_call_inputs: std::collections::HashMap::new(),
                 delegation_rendered: std::collections::HashSet::new(),
-                last_flushed: Instant::now(),
+                next_progress_at: None,
                 pending_prompt: None,
                 told_stop: None,
                 permission_pending: Some(PendingPermission {
