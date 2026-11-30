@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest"
-import { beforeEach } from "vitest"
+import { afterAll, beforeEach, vi } from "vitest"
 
 import { resetDisclosureStore } from "@/components/message/activity/disclosure-store"
+
+// Capture native timers before any test swaps in fake timers.
+const realSetTimeout = globalThis.setTimeout
 
 // The activity timeline remembers which rows were opened in a module-level
 // store keyed by step (tool call) id, so it outlives a test's render: without
@@ -9,6 +12,30 @@ import { resetDisclosureStore } from "@/components/message/activity/disclosure-s
 // reuses the id, and that test's click closes it instead.
 beforeEach(() => {
   resetDisclosureStore()
+})
+
+// `@tiptap/react`'s `useEditor` defers `editor.destroy()` via a 1 ms
+// `setTimeout` (`EditorInstanceManager.scheduleDestroy`) on unmount. If a
+// test file finishes right after `@testing-library/react`'s `afterEach`
+// cleanup unmounts the editor, Vitest can tear down jsdom before that timer
+// fires, causing `Editor.unmount()` to throw `ReferenceError: document is not
+// defined` as an unhandled error. Drain pending Tiptap teardown while jsdom
+// is still alive.
+afterAll(async () => {
+  if (typeof document === "undefined") return
+  if (!document.querySelector("style[data-tiptap-style]")) return
+  if (vi.isFakeTimers()) return
+  for (let i = 0; i < 10; i++) {
+    await new Promise<void>((resolve) => {
+      realSetTimeout(resolve, 10)
+    })
+    if (
+      typeof document === "undefined" ||
+      !document.querySelector("style[data-tiptap-style]")
+    ) {
+      break
+    }
+  }
 })
 
 // jsdom doesn't implement a few layout APIs that ProseMirror's EditorView
