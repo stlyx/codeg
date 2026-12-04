@@ -20390,8 +20390,15 @@ async fn a_plan_hands_each_step_out_once_the_steps_it_waits_for_are_done_and_end
     )
     .await;
     until_step(&primary, id, 3, StepState::Done).await;
-    for _ in 0..200 {
-        if plan_row(&primary, id).await.state == PlanState::Done {
+    // `advance_plan` marks the plan done, inserts the summary event, and then
+    // calls `refresh_plan_card` to update the row and move the notice to Acted.
+    // Wait for the trailing card refresh too so slow CI runners cannot observe
+    // the intermediate Open state.
+    for _ in 0..500 {
+        if plan_row(&primary, id).await.state == PlanState::Done
+            && plan_card(&primary, id).await.0.state
+                == crate::db::entities::personal_agent_notice::NoticeState::Acted
+        {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
