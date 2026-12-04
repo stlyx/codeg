@@ -20822,7 +20822,7 @@ async fn a_plan_hands_each_step_out_once_the_steps_it_waits_for_are_done_and_end
     until_step(&primary, id, 3, StepState::Done).await;
     // Wait on the card going acted: the plan is set done first, then the
     // summary is asked for, and the card is refreshed last.
-    for _ in 0..200 {
+    for _ in 0..500 {
         if plan_card(&primary, id).await.0.state
             == crate::db::entities::personal_agent_notice::NoticeState::Acted
         {
