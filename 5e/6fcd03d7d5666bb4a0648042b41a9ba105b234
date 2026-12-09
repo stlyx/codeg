@@ -1,0 +1,21 @@
+src-tauri/tauri.conf.json
+  s_a7597a2a89d00d::t_5687780599d4d9 4
+package.json
+  s_a7597a2a89d00d::t_5687780599d4d9 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e6fcd03d7d5666bb4a0648042b41a9ba105b234",
+  "prompts": {},
+  "sessions": {
+    "s_a7597a2a89d00d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25820-a994-7783-8950-a5b7b8ffdd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
