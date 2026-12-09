@@ -1,0 +1,14 @@
+src-tauri/src/chat_channel/session_event_subscriber.rs
+  h_7a54ba4f35a957 1507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b881ae225ac3dc9e851ce2b896caf0f36b900dfc",
+  "prompts": {},
+  "humans": {
+    "h_7a54ba4f35a957": {
+      "author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
