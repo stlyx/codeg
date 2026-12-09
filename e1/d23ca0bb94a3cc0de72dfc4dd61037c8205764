@@ -1,0 +1,14 @@
+.github/workflows/test.yml
+  h_7a54ba4f35a957 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1d23ca0bb94a3cc0de72dfc4dd61037c8205764",
+  "prompts": {},
+  "humans": {
+    "h_7a54ba4f35a957": {
+      "author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
