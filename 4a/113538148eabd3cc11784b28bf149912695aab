@@ -1,0 +1,14 @@
+src-tauri/src/personal_agent/tests.rs
+  h_7a54ba4f35a957 20393-20401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4a113538148eabd3cc11784b28bf149912695aab",
+  "prompts": {},
+  "humans": {
+    "h_7a54ba4f35a957": {
+      "author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
