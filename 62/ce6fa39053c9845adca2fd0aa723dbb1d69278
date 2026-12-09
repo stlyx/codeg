@@ -1,0 +1,21 @@
+.github/workflows/test.yml
+  s_a7597a2a89d00d::t_f3b2c7eaacad2c 80,85,189-193
+.github/workflows/release.yml
+  s_a7597a2a89d00d::t_f3b2c7eaacad2c 353-354,459,465,591,648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62ce6fa39053c9845adca2fd0aa723dbb1d69278",
+  "prompts": {},
+  "sessions": {
+    "s_a7597a2a89d00d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25820-a994-7783-8950-a5b7b8ffdd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
