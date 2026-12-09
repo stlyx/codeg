@@ -1,0 +1,69 @@
+src/i18n/messages/pt.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src/lib/types.ts
+  s_a7597a2a89d00d::t_f633e71c4f914e 8439
+src/i18n/messages/ko.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src-tauri/src/chat_channel/welink/channel.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 1-1132
+src-tauri/src/chat_channel/mod.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 17
+src-tauri/src/chat_channel/welink/protocol.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 1-717
+src-tauri/src/commands/chat_channel.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 4,6,485-622,863-898,1131-1188
+src/i18n/messages/es.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src/components/settings/add-chat-channel-dialog.tsx
+  s_a7597a2a89d00d::t_f633e71c4f914e 32,39,51-54,67-70,85-105,107-121,123-130,132-149,151-171,173,205,221,237,250-304,367-381
+src/i18n/messages/en.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4789,4825-4846
+src/i18n/messages/ar.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src-tauri/crates/codeg-core/src/chat_channel/types.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 9,32-51,58
+src/components/settings/edit-chat-channel-dialog.tsx
+  s_a7597a2a89d00d::t_f633e71c4f914e 3,31,39,45-48,54-61,80-127,129-140,142-163,165,195-212,214-283,349-358
+src/i18n/messages/ja.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src-tauri/src/chat_channel/backends/mod.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 4,66-86
+src/i18n/messages/fr.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src-tauri/src/chat_channel/welink/mod.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 1-128
+src/i18n/messages/zh-CN.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4789,4825-4846
+src-tauri/src/chat_channel/welink/register.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 1-477
+src-tauri/src/web/handlers/chat_channel.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 10,319-373
+src/i18n/messages/zh-TW.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src-tauri/src/web/router.rs
+  s_a7597a2a89d00d::t_f633e71c4f914e 2109-2116
+src/components/settings/channel-list-tab.tsx
+  s_a7597a2a89d00d::t_f633e71c4f914e 56,68-70,146-148,178-195,404,413,426-431
+src/lib/api.ts
+  s_a7597a2a89d00d::t_f633e71c4f914e 6831-6861
+src/i18n/messages/de.json
+  s_a7597a2a89d00d::t_f633e71c4f914e 4769,4805-4826
+src/components/settings/welink-auth-dialog.tsx
+  s_a7597a2a89d00d::t_f633e71c4f914e 1-291
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a68f98d4ff1f9ffde2c756c6b3a2bfb64ef69c52",
+  "prompts": {},
+  "sessions": {
+    "s_a7597a2a89d00d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25820-a994-7783-8950-a5b7b8ffdd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
