@@ -927,13 +927,12 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     restartCountdown !== null ||
     state.status === "restarting"
 
-  // Desktop always drives the Tauri updater; a server only when it speaks the
-  // detached live-progress protocol (older ones would block on the legacy
-  // endpoint) and reports nothing in the way (an in-place update it already
-  // knows would fail), so anything else falls back to a "view release" link.
+  // In-place upgrades require signed updater manifests/bundles. Because fork
+  // releases ship unsigned installers on `stlyx/codeg`, desktop and server
+  // builds report `selfUpdateSupported: false` and direct the user to the
+  // GitHub Releases page instead of starting an in-place install.
   const canInstallInPlace =
-    usesTauriUpdater() ||
-    (selfUpdateSupported && liveProgress && !selfUpdateBlocker)
+    selfUpdateSupported && liveProgress && !selfUpdateBlocker
 
   const value = useMemo<UpdateContextValue>(
     () => ({

@@ -461,7 +461,7 @@ export function SystemNetworkSettings() {
             <Button
               variant="ghost"
               className="size-5 rounded-full"
-              onClick={() => openUrl("https://github.com/spacering-net/codeg")}
+              onClick={() => openUrl("https://github.com/stlyx/codeg")}
             >
               <GithubMarkIcon className="size-5" />
             </Button>
@@ -540,9 +540,7 @@ export function SystemNetworkSettings() {
                   <Button
                     size="sm"
                     onClick={() =>
-                      openUrl(
-                        "https://github.com/spacering-net/codeg/releases/latest"
-                      )
+                      openUrl("https://github.com/stlyx/codeg/releases/latest")
                     }
                   >
                     <ArrowUpCircle className="h-3.5 w-3.5" />
