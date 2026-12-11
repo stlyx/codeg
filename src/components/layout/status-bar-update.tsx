@@ -27,7 +27,7 @@ const ReleaseNotes = dynamic(
   { ssr: false }
 )
 
-const RELEASES_URL = "https://github.com/spacering-net/codeg/releases/latest"
+const RELEASES_URL = "https://github.com/stlyx/codeg/releases/latest"
 
 function Spinner({ className }: { className?: string }) {
   return (
