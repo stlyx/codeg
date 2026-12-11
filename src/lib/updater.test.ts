@@ -13,12 +13,8 @@ vi.mock("@/lib/transport", () => ({
 }))
 
 const tauriGetVersion = vi.fn(async () => "0.21.8")
-const tauriCheck = vi.fn()
 vi.mock("@tauri-apps/api/app", () => ({
   getVersion: () => tauriGetVersion(),
-}))
-vi.mock("@tauri-apps/plugin-updater", () => ({
-  check: (options?: { timeout?: number }) => tauriCheck(options),
 }))
 
 import {
@@ -245,7 +241,6 @@ describe("waitForServerHealthy", () => {
 describe("checkAppUpdateInfo", () => {
   beforeEach(() => {
     call.mockReset()
-    tauriCheck.mockReset()
     tauriGetVersion.mockClear()
     desktop = false
   })
@@ -254,7 +249,7 @@ describe("checkAppUpdateInfo", () => {
     call.mockResolvedValueOnce({
       currentVersion: "0.21.7",
       update: { version: "0.21.8", body: "## Notes", date: "2026-07-20" },
-      selfUpdateSupported: true,
+      selfUpdateSupported: false,
       capability: "supervised",
       runtime: "standalone",
       restartDelayMs: 2000,
@@ -273,67 +268,50 @@ describe("checkAppUpdateInfo", () => {
     expect(result.liveProgress).toBe(true)
   })
 
-  it("copies the desktop release fields and releases the updater handle", async () => {
-    // The Tauri `Update` is a resource handle. Since the download is driven in
-    // Rust (which re-checks on its own), holding it would leak an entry in the
-    // resource table on every periodic check.
+  it("uses the backend check_app_update command in desktop mode too", async () => {
     desktop = true
-    const close = vi.fn(async () => {})
-    tauriCheck.mockResolvedValueOnce({
-      version: "0.21.9",
-      body: "fixes",
-      date: "2026-07-24",
-      close,
-    })
-
-    const result = await checkAppUpdateInfo()
-    expect(result).toEqual({
-      currentVersion: "0.21.8",
-      update: { version: "0.21.9", body: "fixes", date: "2026-07-24" },
-    })
-    expect(close).toHaveBeenCalledTimes(1)
-    // Never reaches the server endpoint in desktop mode.
-    expect(call).not.toHaveBeenCalled()
-  })
-
-  it("reports no update (and closes nothing) when desktop is up to date", async () => {
-    desktop = true
-    tauriCheck.mockResolvedValueOnce(null)
-
-    const result = await checkAppUpdateInfo()
-    expect(result).toEqual({ currentVersion: "0.21.8", update: null })
-  })
-
-  it("still releases the handle when reading its fields throws", async () => {
-    desktop = true
-    const close = vi.fn(async () => {})
-    tauriCheck.mockResolvedValueOnce({
-      get version(): string {
-        throw new Error("resource gone")
+    call.mockResolvedValueOnce({
+      currentVersion: "0.53.0-hw",
+      update: {
+        version: "0.54.0-hw",
+        body: "fixes",
+        date: "2026-12-11T00:00:00Z",
       },
-      close,
+      selfUpdateSupported: false,
+      liveProgress: true,
     })
 
-    await expect(checkAppUpdateInfo()).rejects.toThrow("resource gone")
-    expect(close).toHaveBeenCalledTimes(1)
+    const result = await checkAppUpdateInfo()
+    expect(call).toHaveBeenCalledWith("check_app_update")
+    expect(result).toEqual({
+      currentVersion: "0.53.0-hw",
+      update: {
+        version: "0.54.0-hw",
+        body: "fixes",
+        date: "2026-12-11T00:00:00Z",
+      },
+      selfUpdateSupported: false,
+      liveProgress: true,
+    })
   })
 
-  it("bounds the desktop manifest fetch so a black-holed network can't hang it", async () => {
-    // tauri-plugin-updater applies no timeout of its own; without an explicit
-    // one a dropped-packet network leaves check() pending forever, and with it
-    // the provider's in-flight guard — killing checks for the whole session.
+  it("reports no update when desktop is already on the latest -hw release", async () => {
     desktop = true
-    tauriCheck.mockResolvedValueOnce(null)
+    call.mockResolvedValueOnce({
+      currentVersion: "0.53.0-hw",
+      update: null,
+      selfUpdateSupported: false,
+      liveProgress: true,
+    })
 
-    await checkAppUpdateInfo()
-
-    const opts = tauriCheck.mock.calls[0]?.[0] as { timeout?: number }
-    expect(opts?.timeout).toBeGreaterThan(0)
+    const result = await checkAppUpdateInfo()
+    expect(call).toHaveBeenCalledWith("check_app_update")
+    expect(result.update).toBeNull()
   })
 
   it("propagates a failed check so the caller can classify it", async () => {
     desktop = true
-    tauriCheck.mockRejectedValueOnce(new Error("error sending request for url"))
+    call.mockRejectedValueOnce(new Error("error sending request for url"))
 
     await expect(checkAppUpdateInfo()).rejects.toThrow()
   })
@@ -392,6 +370,16 @@ describe("appUpdateErrorMessageKey", () => {
       new Error("error sending request for url")
     )
     expect(appUpdateErrorMessageKey(kind, "check")).toBe("updateErrors.network")
+  })
+
+  it("classifies GitHub latest release API failures as source_unreachable", () => {
+    const { kind } = normalizeAppUpdateError(
+      "Update release check (https://api.github.com/repos/stlyx/codeg/releases/latest) returned status 404 Not Found"
+    )
+    expect(kind).toBe("source_unreachable")
+    expect(appUpdateErrorMessageKey(kind, "check")).toBe(
+      "updateErrors.sourceUnavailable"
+    )
   })
 })
 
