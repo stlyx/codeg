@@ -26,6 +26,13 @@ use tauri_plugin_updater::UpdaterExt;
 use crate::app_error::AppCommandError;
 use crate::update::state::{self as update_state, AppUpdateState, AppUpdateStateHandle};
 use crate::web::event_bridge::EventEmitter;
+use crate::web::handlers::web_server::{check_app_update_core, AppUpdateCheckResult};
+
+/// Check the fork's GitHub Releases for a newer version.
+#[tauri::command]
+pub async fn check_app_update() -> Result<AppUpdateCheckResult, AppCommandError> {
+    check_app_update_core().await
+}
 
 /// Current update snapshot, for the renderer to re-sync on mount.
 #[tauri::command]
