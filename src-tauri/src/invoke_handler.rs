@@ -514,6 +514,7 @@ mod group_11 {
 /// `crate::commands::session_info`
 mod group_12 {
     command_group! {
+        crate::commands::app_update::check_app_update,
         crate::commands::app_update::app_update_state,
         crate::commands::app_update::perform_app_update,
         crate::commands::app_update::restart_app,
