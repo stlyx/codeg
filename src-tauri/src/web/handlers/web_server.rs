@@ -207,12 +207,10 @@ fn server_self_update_supported() -> bool {
 
 #[cfg(not(feature = "tauri-runtime"))]
 fn server_self_update_supported() -> bool {
-    // Windows takes the spawn re-exec: the swap renames the running .exe
-    // aside (Windows permits renaming an in-use image), and the replacement
-    // process waits for this pid before rebinding the port, so neither the
-    // swap nor the rebind races. (The desktop Windows app is unaffected — it
-    // updates via tauri-plugin-updater.)
-    crate::update::install::asset_basename().is_some()
+    // Fork releases do not ship signed `.sig` bundles or `latest.json`, so
+    // server builds direct users to the GitHub Releases page instead of
+    // attempting an in-place swap that would fail signature verification.
+    false
 }
 
 /// What stands behind "Roll back".
@@ -260,9 +258,9 @@ fn server_self_update_blocker() -> Option<AppCommandError> {
     crate::update::install::self_update_blocker()
 }
 
-pub async fn check_app_update(
-    Extension(state): Extension<Arc<AppState>>,
-) -> Result<Json<AppUpdateCheckResult>, AppCommandError> {
+pub async fn check_app_update_core(
+    rollback_available: bool,
+) -> Result<AppUpdateCheckResult, AppCommandError> {
     use crate::update::{runtime, version};
 
     let current_version = env!("CARGO_PKG_VERSION").to_string();
@@ -278,16 +276,23 @@ pub async fn check_app_update(
         None
     };
 
-    Ok(Json(AppUpdateCheckResult {
+    Ok(AppUpdateCheckResult {
         current_version,
         update,
         self_update_supported: server_self_update_supported(),
         capability: runtime::capability(),
         runtime: runtime::runtime_label().to_string(),
         restart_delay_ms: runtime::restart_delay_ms(),
-        rollback_available: server_rollback(&state).await.available,
+        rollback_available,
         live_progress: true,
-    }))
+    })
+}
+
+pub async fn check_app_update(
+    Extension(state): Extension<Arc<AppState>>,
+) -> Result<Json<AppUpdateCheckResult>, AppCommandError> {
+    let rollback_available = server_rollback(&state).await.available;
+    check_app_update_core(rollback_available).await.map(Json)
 }
 
 #[derive(Serialize)]
