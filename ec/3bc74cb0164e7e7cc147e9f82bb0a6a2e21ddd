@@ -1,0 +1,21 @@
+.github/workflows/repair-release-assets.yml
+  s_a7597a2a89d00d::t_10c25b9286d12b 1-106
+.github/workflows/release.yml
+  s_a7597a2a89d00d::t_10c25b9286d12b 353-398,410,469,544,573-574,578-582,584-587,644-646,670,687-688,698,766-767,772,778,782,786,791,797-809,813,818-821,829,837,1018,1040-1044,1049-1050,1095,1130,1267,1273,1280,1296,1300-1301,1307-1308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ec3bc74cb0164e7e7cc147e9f82bb0a6a2e21ddd",
+  "prompts": {},
+  "sessions": {
+    "s_a7597a2a89d00d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25820-a994-7783-8950-a5b7b8ffdd2e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
