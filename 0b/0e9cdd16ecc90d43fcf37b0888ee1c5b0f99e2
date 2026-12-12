@@ -1,0 +1,22 @@
+src-tauri/src/chat_channel/command_dispatcher.rs
+  s_5152d6eb6c9bf2::t_364e722020335e 465
+  s_5152d6eb6c9bf2::t_954fd3a7194862 171-174
+src-tauri/src/chat_channel/session_commands.rs
+  s_5152d6eb6c9bf2::t_364e722020335e 1350,1453,1567,1579-1581
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b0e9cdd16ecc90d43fcf37b0888ee1c5b0f99e2",
+  "prompts": {},
+  "sessions": {
+    "s_5152d6eb6c9bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2678c-a7de-7993-8d44-ca5d170f5032",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
