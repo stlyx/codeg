@@ -1,0 +1,23 @@
+package.json
+  s_5152d6eb6c9bf2::t_d16bf46fef7101 4
+src-tauri/Cargo.toml
+  s_5152d6eb6c9bf2::t_d16bf46fef7101 16
+src-tauri/tauri.conf.json
+  s_5152d6eb6c9bf2::t_d16bf46fef7101 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3418ab7f14e811568c1eabb03d366e7464404da7",
+  "prompts": {},
+  "sessions": {
+    "s_5152d6eb6c9bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2678c-a7de-7993-8d44-ca5d170f5032",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
