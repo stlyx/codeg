@@ -1,0 +1,35 @@
+src-tauri/src/chat_channel/session_commands.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 622,979,1284,1305,1308,1311,1330-1332,1343-1345,1360,1363,1366,1369,1373,1377,1382-1384,1427,1440-1442,1448-1450,1462,1466,1469,1475,1478,1493-1497,1510,1532,1584,1588,1591,2158,2362,2381-2382,2525
+src-tauri/src/chat_channel/event_subscriber.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 878
+src-tauri/src/chat_channel/traits.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 43-51
+src-tauri/src/chat_channel/welink/channel.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 668,673,802-803,808,850-851,853-860,985,1001-1008,1079-1082
+src-tauri/src/chat_channel/welink/mod.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 30-60,135-136,138-143
+src-tauri/src/chat_channel/session_bridge.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 4,25,35,220
+src-tauri/src/chat_channel/manager.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 151-154,162-187
+src-tauri/src/chat_channel/command_dispatcher.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 209,270,295,384-388,390,459-470,530,537,544,551
+src-tauri/src/chat_channel/session_event_subscriber.rs
+  s_5152d6eb6c9bf2::t_9fc5a7044d5153 3,8,29-30,55-56,90-91,303,325-327,329-333,343-347,353-357,369-383,385-398,400-402,407,432,537,550-551,559,562,651,653-655,657-662,668,682-684,688-696,698-700,703,706-722,728,732,738-740,742-743,749-754,773-799,802-804,806,809-812,814-824,1372,1436-1626,1682,1695-1705,1708,1906,2373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c54f5cd9911a61168ec0d076674dbc8dd02aef1d",
+  "prompts": {},
+  "sessions": {
+    "s_5152d6eb6c9bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2678c-a7de-7993-8d44-ca5d170f5032",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
