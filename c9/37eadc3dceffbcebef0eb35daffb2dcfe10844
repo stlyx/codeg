@@ -1,0 +1,17 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c937eadc3dceffbcebef0eb35daffb2dcfe10844",
+  "prompts": {},
+  "sessions": {
+    "s_5152d6eb6c9bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2678c-a7de-7993-8d44-ca5d170f5032",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
