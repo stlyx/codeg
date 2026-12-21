@@ -13,10 +13,9 @@ env:
   INSTA_UPDATE: "no"
   # Debuginfo as line tables only (`test` inherits `dev`): backtraces keep
   # their file:line, and the type and variable records no CI step reads are
-  # not built (on macOS they are most of codeg_lib's ~1 GB debug rlib). With
-  # them the desktop cell ran the 16 GB Windows runner out of commit ("The
-  # paging file is too small for this operation to complete. (os error
-  # 1455)"): rustc maps every upstream rlib copy-on-write, Windows charges
+  # omitted. Full debug info exhausted the 16 GB Windows runner's commit
+  # limit in the desktop cell (os error 1455): rustc maps every upstream
+  # rlib copy-on-write, Windows charges
   # such a view in full against RAM + pagefile, and the tests and bins that
   # link codeg_lib each map their own view, in parallel.
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -140,9 +139,10 @@ jobs:
             # left out: it is a Tauri app, as are its own plugins
             # (`tauri-plugin-codeg-native`, `tauri-plugin-codeg-secrets`;
             # mobile-check.yml builds and lints them). None of the others
-            # reaches the Tauri runtime, so no system libraries are needed, and the Windows and macOS
-            # cells run these tests too (the relay ships for Linux only, but
-            # it is kept building everywhere). `codeg-history/test-utils`
+            # reaches the Tauri runtime, so no system libraries are needed.
+            # The Windows cell runs these tests too (the relay ships for
+            # Linux only, but it is kept building everywhere).
+            # `codeg-history/test-utils`
             # is the parser scaffolding (`with_base_dir`) its snapshot tests
             # use; `codeg-extension/test-utils` opens the contract's doubles
             # (`codeg_extension::testing`) to its integration tests.
@@ -156,9 +156,8 @@ jobs:
         # lib tests, bins, integration tests), each rustc several GB. On the
         # 16 GB Linux runner with its stock 4 GB swap that starved the VM:
         # the runner lost contact mid-compile ("The runner has received a
-        # shutdown signal", exit 143). macOS grows swap on demand; Windows
-        # gets its own step below. The preinstalled SDKs removed first are
-        # never used here and make room for the swapfile.
+        # shutdown signal", exit 143). Windows gets its own step below.
+        # Removing unused SDKs makes room for the swapfile.
         if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -215,8 +214,7 @@ jobs:
           shared-key: test-${{ matrix.os }}-${{ matrix.mode }}
 
       - name: Install Linux desktop dependencies
-        # Only the Linux desktop build needs webkit/appindicator. Windows
-        # ships WebView2 with the OS; macOS uses WKWebView from the SDK.
+        # The Linux desktop build needs WebKitGTK and AppIndicator.
         # `lld` is required by the `-fuse-ld=lld` flag configured above.
         if: matrix.os == 'ubuntu-22.04' && matrix.mode == 'desktop'
         run: |

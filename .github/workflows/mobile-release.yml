@@ -1,6 +1,6 @@
 name: Mobile release
 
-# The Codeg mobile app (`src-tauri/apps/codeg-mobile`, iOS and Android) is
+# The Codeg mobile app (`src-tauri/apps/codeg-mobile`) is
 # versioned and released on its own: `apps/codeg-mobile/tauri.conf.json`
 # carries its version (2.x, not the product version the rest of the
 # workspace shares), and a `mobile-v<version>` tag publishes it.
@@ -10,8 +10,6 @@ name: Mobile release
 #   `Codeg Mobile v<version>`, and the AAB as a workflow artifact for Google
 #   Play. Signed with the key of the earlier native app (`app.codeg.android`)
 #   so existing installs upgrade in place.
-# - iOS: an App Store Connect build uploaded to TestFlight (`app.codeg.ios`),
-#   the IPA kept as a workflow artifact.
 #
 # The release is never marked as the repository's latest: Codeg's updater and
 # install scripts read `releases/latest`, which must stay a Codeg release.
@@ -24,10 +22,6 @@ name: Mobile release
 #   client for `app.codeg.android`; `app.codeg.android.dev` too for debug
 #   builds) for push notifications. Never committed: other builds use a
 #   placeholder.
-# - iOS: APPLE_API_ISSUER, APPLE_API_KEY (the key id), APPLE_API_KEY_P8 (the
-#   .p8 private key's contents), and APPLE_TEAM_ID (shared with the desktop
-#   release, same team). Xcode signs
-#   automatically with the App Store Connect API key.
 on:
   push:
     tags:
@@ -279,207 +273,9 @@ jobs:
             ${{ steps.package.outputs.aab }}
           retention-days: 30
 
-  ios:
-    name: iOS (TestFlight)
-    needs: meta
-    # iOS lays an app out by the SDK it was built with: an iPhone Duo gives
-    # one built before iOS 27.1's a phone-sized box in the middle of its inner
-    # display. `macos-latest` still has only Xcode 26.
-    runs-on: xcode-27
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          # Xcode 27 hides the plugins' Swift entry points in release builds;
-          # swift-rs makes them visible to the linker again with llvm-objcopy.
-          components: llvm-tools
-          targets: aarch64-apple-ios
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "./src-tauri -> target"
-          # The Swift libraries in it are built by one Xcode.
-          shared-key: mobile-release-ios-xcode27
-
-      - name: Restore the App Store Connect API key
-        shell: bash
-        env:
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set -euo pipefail
-          for value in "$APPLE_API_KEY_P8" "$APPLE_API_KEY" "$APPLE_API_ISSUER" "$APPLE_DEVELOPMENT_TEAM"; do
-            if [[ -z "$value" ]]; then
-              echo "iOS signing secrets are not configured." >&2
-              exit 1
-            fi
-          done
-          # altool looks for the key in ~/.appstoreconnect/private_keys.
-          key_dir="$HOME/.appstoreconnect/private_keys"
-          mkdir -p "$key_dir"
-          key_path="$key_dir/AuthKey_${APPLE_API_KEY}.p8"
-          printf '%s' "$APPLE_API_KEY_P8" > "$key_path"
-          chmod 600 "$key_path"
-          echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
-
-      - name: Archive
-        working-directory: src-tauri/apps/codeg-mobile
-        env:
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
-        # With an API key the Tauri CLI archives without signing, and its own
-        # export would then sign the app with the entitlements file as
-        # written (`$(CODEG_APS_ENVIRONMENT)` unresolved, so no push) and the
-        # notification extension with none (no keychain group). So it only
-        # archives here; the steps below sign and export.
-        #
-        # The build number (CFBundleVersion) is the run number, an integer:
-        # App Store Connect wants it to grow with every upload of a version,
-        # and takes at most three parts (`--build-number` would append it to
-        # the version: 2.0.0.N).
-        run: >-
-          pnpm exec tauri ios build --ci --archive-only
-          --config '{"bundle":{"iOS":{"bundleVersion":"${{ github.run_number }}"}}}'
-
-      - name: Sign the archive with its entitlements
-        shell: bash
-        run: |
-          set -euo pipefail
-          apple=src-tauri/apps/codeg-mobile/gen/apple
-          archive=$(find "$apple/build" -maxdepth 1 -name 'codeg-mobile_iOS.xcarchive' | head -n 1)
-          test -n "$archive"
-          app="$archive/Products/Applications/Codeg.app"
-          extension="$app/PlugIns/NotificationService.appex"
-          test -d "$extension"
-          # The export re-signs every bundle for the App Store and keeps the
-          # entitlements its signature carries, so each is signed here (ad hoc)
-          # with its own: the extension's keychain group, the app's with
-          # `aps-environment` resolved as the release configuration has it.
-          entitlements="$RUNNER_TEMP/codeg-mobile_iOS.entitlements"
-          sed 's/\$(CODEG_APS_ENVIRONMENT)/production/' \
-            "$apple/codeg-mobile_iOS/codeg-mobile_iOS.entitlements" > "$entitlements"
-          if grep -q '\$(' "$entitlements"; then
-            echo "The app's entitlements still name a build setting:" >&2
-            cat "$entitlements" >&2
-            exit 1
-          fi
-          codesign --force --sign - --entitlements "$apple/NotificationService/NotificationService.entitlements" "$extension"
-          codesign --force --sign - --entitlements "$entitlements" "$app"
-          echo "archive=$archive" >> "$GITHUB_ENV"
-
-      - name: Export for App Store Connect
-        env:
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          options="$RUNNER_TEMP/ExportOptions.plist"
-          cat > "$options" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key>
-            <string>app-store-connect</string>
-            <key>destination</key>
-            <string>export</string>
-            <key>signingStyle</key>
-            <string>automatic</string>
-            <key>teamID</key>
-            <string>${APPLE_DEVELOPMENT_TEAM}</string>
-            <key>manageAppVersionAndBuildNumber</key>
-            <false/>
-            <key>uploadSymbols</key>
-            <true/>
-          </dict>
-          </plist>
-          EOF
-          xcodebuild -exportArchive \
-            -archivePath "$archive" \
-            -exportOptionsPlist "$options" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$APPLE_API_KEY_PATH" \
-            -authenticationKeyID "$APPLE_API_KEY" \
-            -authenticationKeyIssuerID "$APPLE_API_ISSUER"
-
-      - name: Find and check the IPA
-        id: ipa
-        shell: bash
-        run: |
-          set -euo pipefail
-          ipa=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
-          test -f "$ipa"
-          # A build without these has no push: check what was signed.
-          unpacked="$RUNNER_TEMP/ipa"
-          rm -rf "$unpacked"
-          mkdir -p "$unpacked"
-          unzip -q "$ipa" -d "$unpacked"
-          app="$unpacked/Payload/Codeg.app"
-          app_entitlements=$(codesign -d --entitlements :- "$app" 2>/dev/null)
-          extension_entitlements=$(codesign -d --entitlements :- "$app/PlugIns/NotificationService.appex" 2>/dev/null)
-          aps=$(plutil -extract aps-environment raw - <<< "$app_entitlements" || true)
-          if [[ "$aps" != "production" ]]; then
-            echo "The app is signed without aps-environment=production (got '${aps}')." >&2
-            exit 1
-          fi
-          for signed in "$app_entitlements" "$extension_entitlements"; do
-            if ! grep -q '9L8S788XMV.app.codeg.ios.shared' <<< "$signed"; then
-              echo "A bundle is signed without the shared keychain group:" >&2
-              echo "$signed" >&2
-              exit 1
-            fi
-          done
-          build=$(plutil -extract CFBundleVersion raw "$app/Info.plist")
-          if [[ "$build" != "${{ github.run_number }}" ]]; then
-            echo "CFBundleVersion is '${build}', not the run number." >&2
-            exit 1
-          fi
-          echo "path=$ipa" >> "$GITHUB_OUTPUT"
-
-      - name: Upload to TestFlight
-        if: github.event_name != 'workflow_dispatch'
-        env:
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: xcrun altool --upload-app --type ios --file "${{ steps.ipa.outputs.path }}" --apiKey "$APPLE_API_KEY" --apiIssuer "$APPLE_API_ISSUER"
-
-      - name: Remove signing material
-        if: always()
-        run: rm -rf "$HOME/.appstoreconnect/private_keys"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: codeg-mobile-ios
-          path: ${{ steps.ipa.outputs.path }}
-          retention-days: 30
-
   release:
     name: GitHub release
-    needs: [meta, android, ios]
+    needs: [meta, android]
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-22.04
     permissions:
@@ -501,7 +297,7 @@ jobs:
           set -euo pipefail
           flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --latest=false
             --title "Codeg Mobile v${VERSION}"
-            --notes "Codeg Mobile ${VERSION}. iOS: TestFlight / App Store. Android: the APK below.")
+            --notes "Codeg Mobile ${VERSION}. Download the Android APK below.")
           if [[ "$PRERELEASE" == "true" ]]; then
             flags+=(--prerelease)
           fi
