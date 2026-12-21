@@ -235,9 +235,7 @@ jobs:
         # 16 GB Linux runner's stock 4 GB swap leaves: the VM starved and the
         # runner lost contact mid-compile ("The runner has received a shutdown
         # signal" → "The operation was canceled"), same as test.yml before it
-        # got this step. macOS grows swap on demand and Windows has its
-        # pagefile, so only Linux needs this. The preinstalled SDKs removed
-        # first are never used here and make room for the swapfile.
+        # got this step. Removing unused SDKs makes room for the swapfile.
         if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -374,6 +372,7 @@ jobs:
         with:
           name: codeg-speech-${{ matrix.target }}
           path: artifacts/codeg-speech
+
       - name: Stage sidecars for Tauri bundle
         shell: bash
         run: pnpm tauri:prepare-sidecars --target ${{ matrix.target }} --speech-from artifacts/codeg-speech
@@ -546,6 +545,7 @@ jobs:
               exit 1
             fi
           fi
+
       # A rehearsal uploads nothing to a release, so the bundles tauri-action
       # built (its `artifactPaths`) come back as a workflow artifact instead.
       - id: rehearsal_bundles
@@ -708,6 +708,7 @@ jobs:
         with:
           name: codeg-speech-${{ matrix.target }}
           path: artifacts/codeg-speech
+
       - name: Package (Unix)
         if: runner.os != 'Windows'
         run: |
@@ -818,7 +819,7 @@ jobs:
         shell: pwsh
         run: |
           $hash = (Get-FileHash -Algorithm SHA256 "dist/${{ matrix.artifact }}.zip").Hash.ToLower()
-          # One LF-terminated line, as `sha256sum -c` on macOS/Linux reads it
+          # One LF-terminated line, for `sha256sum -c`
           # (Out-File would end it with CRLF).
           Set-Content -NoNewline -Encoding ascii -Path "dist/${{ matrix.artifact }}.zip.sha256" -Value "$hash  ${{ matrix.artifact }}.zip`n"
 
