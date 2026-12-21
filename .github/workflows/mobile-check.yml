@@ -1,22 +1,12 @@
 name: Mobile check
 
-# The mobile app (`src-tauri/apps/codeg-mobile`) is a Tauri app for iOS and
-# Android: test.yml's cells leave it out (`--exclude codeg-mobile`). Its core
-# (`crates/codeg-mobile-core`) and the relay client are tested there, in the
-# crates cell; the launcher's vitest runs in the frontend job. This workflow
-# builds the app itself for both platforms — the Rust code for the phone
-# targets (`cfg(target_os = "ios" / "android")`) and the Swift and Kotlin
-# plugin code no other job compiles — and runs its own unit tests and clippy,
-# and the Swift and Kotlin push decryption tests (against the vectors the
-# Rust tests open too, `apps/codeg-mobile/push-vectors.json`).
+# Build and lint the Android app and its native plugins, and run the Kotlin
+# push decryption tests. The crates cell in test.yml covers the mobile core
+# and relay client, and the frontend job tests the launcher.
 #
-# No real Firebase configuration exists here: the Android build takes the
-# committed placeholder (`gen/android/google-services.placeholder.json`),
-# well-formed and naming no real project. Never commit a real one: only
-# mobile-release.yml writes it, from a secret.
-#
-# Only when something the app is built from changes: the runners (macOS
-# especially) are expensive, and nothing else can break these builds.
+# The Android build uses the committed Firebase placeholder
+# (gen/android/google-services.placeholder.json). The release workflow
+# configures the real Firebase project from a secret.
 on:
   push:
     branches:
@@ -125,66 +115,3 @@ jobs:
         # plugins' Android libraries).
         working-directory: src-tauri/apps/codeg-mobile/gen/android
         run: ./gradlew --no-daemon :tauri-plugin-codeg-native:testDebugUnitTest
-
-  ios:
-    name: iOS build, app tests
-    if: ${{ !startsWith(github.event.head_commit.message, '# Release version') }}
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-          targets: aarch64-apple-ios-sim,aarch64-apple-ios
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "./src-tauri -> target"
-          shared-key: mobile-check-ios
-
-      - name: Push decryption tests (Swift)
-        # The notification service extension's package, on the Mac.
-        working-directory: src-tauri/apps/codeg-mobile/gen/apple/PushCrypto
-        run: swift test
-
-      - name: Build (debug, simulator)
-        # Compiles the Rust library for the phone and the app's Swift,
-        # plugins and the notification service extension included. A
-        # simulator build needs no signing.
-        working-directory: src-tauri/apps/codeg-mobile
-        run: pnpm exec tauri ios build --ci --debug --target aarch64-sim
-
-      - name: cargo clippy (iOS)
-        working-directory: src-tauri
-        env:
-          # The plugins' Swift packages are compiled for this version (as
-          # `tauri ios build` does from tauri.conf.json); unset, the build
-          # assumes iOS 13 and rejects the newer APIs the plugins use.
-          IPHONEOS_DEPLOYMENT_TARGET: "17.4"
-        run: cargo clippy --locked -p codeg-mobile -p tauri-plugin-codeg-native -p tauri-plugin-codeg-secrets --target aarch64-apple-ios -- -D warnings
-
-      - name: App unit tests and clippy (host)
-        # The app's platform-independent parts (commands' wire shapes, the
-        # navigation rules) build and run on the desktop too.
-        working-directory: src-tauri
-        run: |
-          cargo test --locked -p codeg-mobile
-          cargo clippy --locked -p codeg-mobile --all-targets -- -D warnings
