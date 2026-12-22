@@ -1,0 +1,41 @@
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "38ae3e83e34ff14e61c26afbd840f33d357384d5",
+  "prompts": {},
+  "sessions": {
+    "s_3fbcbc3c6dd221": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28af4-6133-79d0-9382-0c8772caa07a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    },
+    "s_5152d6eb6c9bf2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2678c-a7de-7993-8d44-ca5d170f5032",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    },
+    "s_5fdf2b9f3e6c38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b81-4cbd-7b62-9fe4-2456569d21d7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    },
+    "s_a68e2b94424136": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a67-77f8-7752-b42a-825a06954b0f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}

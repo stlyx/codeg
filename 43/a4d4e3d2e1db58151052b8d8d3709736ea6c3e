@@ -1,0 +1,27 @@
+.github/workflows/mobile-check.yml
+  s_a68e2b94424136::t_3aa1cbce3e9488 3-5,7-9
+.github/workflows/mobile-release.yml
+  s_a68e2b94424136::t_3aa1cbce3e9488 3,278,300
+.github/workflows/test.yml
+  s_a68e2b94424136::t_456411abd4380b 17-18
+  s_a68e2b94424136::t_dd22b1530b2431 16,143-145
+  s_a68e2b94424136::t_3aa1cbce3e9488 142,159-160,217
+.github/workflows/release.yml
+  s_a68e2b94424136::t_3aa1cbce3e9488 228,692
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43a4d4e3d2e1db58151052b8d8d3709736ea6c3e",
+  "prompts": {},
+  "sessions": {
+    "s_a68e2b94424136": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29a67-77f8-7752-b42a-825a06954b0f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "xintaofei <xintaofei@users.noreply.github.com>"
+    }
+  }
+}
