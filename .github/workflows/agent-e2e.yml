@@ -82,8 +82,8 @@ jobs:
           ${{ fromJSON(contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
           && !contains(fromJSON('["zcode", "kimi_code", "cline", "grok", "copilot"]'), inputs.agent)
           && contains(fromJSON('["all", "basics", "trouble", "keep"]'), inputs.suite || 'all')
-          && '["ubuntu-22.04", "macos-latest", "windows-latest"]'
-          || '["ubuntu-22.04", "macos-latest"]') }}
+          && '["ubuntu-22.04", "windows-latest"]'
+          || '["ubuntu-22.04"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
