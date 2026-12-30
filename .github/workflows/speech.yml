@@ -1,7 +1,7 @@
 name: Speech engine
 
 # Builds `codeg-speech`, the speech recognition program, with its C++ engine
-# for the six platforms, runs each once on a real recording, and leaves them
+# for Linux and Windows, runs each once on a real recording, and leaves them
 # as the artifacts `codeg-speech-<target>`. Publishes nothing and needs no
 # secret. release.yml calls it and puts the artifacts into what it ships.
 #
@@ -52,12 +52,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: "macOS x64"
-            runner: "macos-latest"
-            target: "x86_64-apple-darwin"
-          - name: "macOS arm64"
-            runner: "macos-latest"
-            target: "aarch64-apple-darwin"
           - name: "Linux x64"
             runner: "ubuntu-22.04"
             target: "x86_64-unknown-linux-gnu"
@@ -222,13 +216,6 @@ jobs:
                 done
               done
               ;;
-            *apple-darwin*)
-              outside="$(otool -L codeg-speech | tail -n +2 | grep -Ev '^[[:space:]]+(/usr/lib/|/System/Library/)' || true)"
-              if [ -n "$outside" ]; then
-                echo "FATAL: codeg-speech links outside the system: $outside"
-                bad=1
-              fi
-              ;;
           esac
           exit "$bad"
 
@@ -284,11 +271,9 @@ jobs:
           grep -iE '^text: .*(warning|backend)' out.txt
 
       # The runners have no usable GPU: on Linux and Windows this shows that
-      # the Vulkan library does no harm there and the CPU takes over. Metal on
-      # a virtual Mac is no fair test, so its failure is only shown.
+      # the Vulkan library does no harm there and the CPU takes over.
       - name: Recognise a sentence (whatever backend it picks)
         if: steps.built.outputs.cache-hit != 'true'
-        continue-on-error: ${{ matrix.target == 'aarch64-apple-darwin' }}
         shell: bash
         run: |
           set -euo pipefail

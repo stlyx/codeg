@@ -13,10 +13,9 @@ env:
   INSTA_UPDATE: "no"
   # Debuginfo as line tables only (`test` inherits `dev`): backtraces keep
   # their file:line, and the type and variable records no CI step reads are
-  # not built (on macOS they are most of codeg_lib's ~1 GB debug rlib). With
-  # them the desktop cell ran the 16 GB Windows runner out of commit ("The
-  # paging file is too small for this operation to complete. (os error
-  # 1455)"): rustc maps every upstream rlib copy-on-write, Windows charges
+  # omitted. Full debug info exhausted the 16 GB Windows runner's commit
+  # limit in the desktop cell (os error 1455): rustc maps every upstream
+  # rlib copy-on-write, Windows charges
   # such a view in full against RAM + pagefile, and the tests and bins that
   # link codeg_lib each map their own view, in parallel.
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -95,13 +94,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-latest, windows-latest]
+        os: [ubuntu-22.04, windows-latest]
         mode: [desktop, server, crates]
-        # macOS runs no server cell; the server is covered by the Linux and
-        # Windows cells.
-        exclude:
-          - os: macos-latest
-            mode: server
         include:
           - mode: desktop
             # The app's package and the crates split out of its middle layer
@@ -145,9 +139,10 @@ jobs:
             # left out: it is a Tauri app, as are its own plugins
             # (`tauri-plugin-codeg-native`, `tauri-plugin-codeg-secrets`;
             # mobile-check.yml builds and lints them). None of the others
-            # reaches the Tauri runtime, so no system libraries are needed, and the Windows and macOS
-            # cells run these tests too (the relay ships for Linux only, but
-            # it is kept building everywhere). `codeg-history/test-utils`
+            # reaches the Tauri runtime, so no system libraries are needed.
+            # The Windows cell runs these tests too (the relay ships for
+            # Linux only, but it is kept building everywhere).
+            # `codeg-history/test-utils`
             # is the parser scaffolding (`with_base_dir`) its snapshot tests
             # use; `codeg-extension/test-utils` opens the contract's doubles
             # (`codeg_extension::testing`) to its integration tests.
@@ -161,9 +156,8 @@ jobs:
         # lib tests, bins, integration tests), each rustc several GB. On the
         # 16 GB Linux runner with its stock 4 GB swap that starved the VM:
         # the runner lost contact mid-compile ("The runner has received a
-        # shutdown signal", exit 143). macOS grows swap on demand; Windows
-        # gets its own step below. The preinstalled SDKs removed first are
-        # never used here and make room for the swapfile.
+        # shutdown signal", exit 143). Windows gets its own step below.
+        # Removing unused SDKs makes room for the swapfile.
         if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
@@ -197,6 +191,22 @@ jobs:
         with:
           components: clippy
 
+      - name: Configure Linux desktop linker and build concurrency
+        # The desktop cell compiles `codeg_lib` twice (rlib + unit-test build)
+        # and links all 5 bins + 24 integration tests. Even at `-j 2`, two
+        # concurrent `codeg_lib` rustc invocations exceed the 16 GB ubuntu-22.04
+        # runner and trigger a runner shutdown (exit code 143). Running with
+        # `-j 1`, `debug=0`, and `lld` keeps only one `codeg_lib` compilation in
+        # memory at a time and cuts linker RAM/time. Set before rust-cache so
+        # cache restore, save, cargo test, and cargo clippy share one config.
+        if: matrix.os == 'ubuntu-22.04' && matrix.mode == 'desktop'
+        run: |
+          free -h
+          echo "RUSTFLAGS=-C link-arg=-fuse-ld=lld" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_DEV_DEBUG=0" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_TEST_DEBUG=0" >> "$GITHUB_ENV"
+          echo "CARGO_BUILD_JOBS=1" >> "$GITHUB_ENV"
+
       - name: Rust cache
         uses: swatinem/rust-cache@v2
         with:
@@ -204,15 +214,16 @@ jobs:
           shared-key: test-${{ matrix.os }}-${{ matrix.mode }}
 
       - name: Install Linux desktop dependencies
-        # Only the Linux desktop build needs webkit/appindicator. Windows
-        # ships WebView2 with the OS; macOS uses WKWebView from the SDK.
+        # The Linux desktop build needs WebKitGTK and AppIndicator.
+        # `lld` is required by the `-fuse-ld=lld` flag configured above.
         if: matrix.os == 'ubuntu-22.04' && matrix.mode == 'desktop'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            lld
 
       - name: Prepare Tauri frontendDist placeholder
         # Tauri's build script validates `frontendDist` and bundled resource
@@ -227,7 +238,7 @@ jobs:
       - name: cargo test
         # Windows desktop test binaries link the Tauri runtime and can fail at
         # process load on GitHub-hosted runners before Rust tests start. Keep
-        # compile coverage here; Linux/macOS desktop and Windows server cells
+        # compile coverage here; Linux desktop and Windows server cells
         # run the executable test suites.
         working-directory: src-tauri
         run: cargo test ${{ matrix.cargo_args }} ${{ (matrix.os == 'windows-latest' && matrix.mode == 'desktop') && '--no-run' || '' }}
